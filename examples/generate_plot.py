@@ -1,16 +1,25 @@
 """Example: Generate a statistical plot from data."""
 
 import asyncio
+from enum import Enum
+from typing import Optional
 
 from dotenv import load_dotenv
 
 from paperbanana import DiagramType, GenerationInput, PaperBananaPipeline
 from paperbanana.core.config import Settings
 
+
+class OutputFormat(Enum):
+    PNG = "png"
+    JPEG = "jpeg"
+    WEBP = "webp"
+
+
 load_dotenv()
 
 
-async def main():
+async def main(output_format: Optional[OutputFormat] = OutputFormat.PNG):
     # Example: model performance comparison
     source_context = """
     Table 1: Performance comparison of different models on three benchmarks.
@@ -48,6 +57,14 @@ async def main():
             raw_data=raw_data,
         )
     )
+
+    # Save the plot with the specified output format
+    if output_format == OutputFormat.PNG:
+        result.image_path = f"{result.image_path}.png"
+    elif output_format == OutputFormat.JPEG:
+        result.image_path = f"{result.image_path}.jpeg"
+    elif output_format == OutputFormat.WEBP:
+        result.image_path = f"{result.image_path}.webp"
 
     print(f"Generated plot: {result.image_path}")
 

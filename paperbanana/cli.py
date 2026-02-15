@@ -14,7 +14,7 @@ from rich.prompt import Prompt
 
 from paperbanana.core.config import Settings
 from paperbanana.core.logging import configure_logging
-from paperbanana.core.types import DiagramType, GenerationInput
+from paperbanana.core.types import DiagramType, GenerationInput, OutputFormat
 
 app = typer.Typer(
     name="paperbanana",
@@ -46,6 +46,7 @@ def generate(
     verbose: bool = typer.Option(
         False, "--verbose", "-v", help="Show detailed agent progress and timing"
     ),
+    format: OutputFormat = typer.Option(OutputFormat.PNG, "--format", help="Output image format (PNG, JPEG, WebP)"),
 ):
     """Generate a methodology diagram from a text description."""
     configure_logging(verbose=verbose)
@@ -112,7 +113,17 @@ def generate(
         progress.add_task("Generating diagram...", total=None)
         result = asyncio.run(_run())
 
-    console.print(f"\n[green]Done![/green] Output saved to: [bold]{result.image_path}[/bold]")
+    output_path = Path(output) if output else None
+    if not output_path:
+        output_path = Path(result.image_path).with_suffix(f".{format.value}")
+
+    # Save the image in the desired format
+    from PIL import Image
+
+    img = Image.open(result.image_path)
+    img.save(output_path, format=format.value.upper())
+
+    console.print(f"\n[green]Done![/green] Output saved to: [bold]{output_path}[/bold]")
     console.print(f"Run ID: {result.metadata.get('run_id', 'unknown')}")
     console.print(f"Total iterations: {len(result.iterations)}")
 
